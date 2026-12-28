@@ -1,0 +1,60 @@
+services:
+  # Real MongoDB Database (replaces local JSON fallback automatically)
+  mongo:
+    image: mongo:7
+    container_name: codemate360-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  # Judge0 CE Self-Hosted Code Execution API (no RapidAPI key needed)
+  judge0-server:
+    image: judge0/judge0:1.13.1
+    container_name: codemate360-judge0-server
+    volumes:
+      - ./judge0.conf:/judge0.conf:ro
+    ports:
+      - "2358:2358"
+    privileged: true
+    depends_on:
+      - judge0-db
+      - judge0-redis
+    restart: unless-stopped
+
+  judge0-workers:
+    image: judge0/judge0:1.13.1
+    container_name: codemate360-judge0-workers
+    command: ["./scripts/workers"]
+    volumes:
+      - ./judge0.conf:/judge0.conf:ro
+    privileged: true
+    depends_on:
+      - judge0-db
+      - judge0-redis
+    restart: unless-stopped
+
+  judge0-db:
+    image: postgres:16.2
+    container_name: codemate360-judge0-db
+    env_file: judge0.conf
+    volumes:
+      - judge0_db_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  judge0-redis:
+    image: redis:7.2.4
+    container_name: codemate360-judge0-redis
+    command:
+      [
+        "bash",
+        "-c",
+        'docker-entrypoint.sh --appendonly no --requirepass "$$REDIS_PASSWORD"',
+      ]
+    env_file: judge0.conf
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
+  judge0_db_data:

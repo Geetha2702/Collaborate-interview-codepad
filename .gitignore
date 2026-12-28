@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables (contains secret keys - never commit!)
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# Production builds
+dist/
+**/dist/
+build/
+**/build/
+
+# Local embedded MongoDB / JSON dev data
+.local-mongo-data/
+**/.local-mongo-data/
+.local-data.json
+**/.local-data.json
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
