@@ -53,7 +53,7 @@ const LoginPage = () => {
       <main className="auth-split">
         <div className="auth-showcase animate-fade-up">
           <div style={{ marginBottom: 20 }}>
-            <SyncRoundLogo iconSize={44} fontSize={24} showTagline />
+            <SyncRoundLogo iconSize={44} fontSize={24} showTagline theme="light" />
           </div>
           <span className="badge badge-cyan">
             <span className="live-dot" /> Live Collaborative IDE
@@ -186,8 +186,8 @@ const LoginPage = () => {
         </div>
       </main>
       <footer className="landing-footer">
-        <strong style={{ color: '#ffffff' }}>Sync</strong>
-        <strong style={{ color: '#a1a1aa' }}>Round</strong> · Collaborative Coding &amp; Interviews
+        <strong style={{ color: '#fdf6f7' }}>Sync</strong>
+        <strong style={{ color: '#dd8c96' }}>Round</strong> · Collaborative Coding &amp; Interviews
       </footer>
     </div>
   );

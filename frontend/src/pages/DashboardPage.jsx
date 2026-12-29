@@ -164,7 +164,10 @@ const DashboardPage = () => {
           <div className="card kpi-card">
             <div
               className="kpi-icon"
-              style={{ background: '#f4f4f5', color: '#09090b' }}
+              style={{
+                background: 'rgba(221, 140, 150, 0.25)',
+                color: '#243b55',
+              }}
             >
               <Layers size={19} />
             </div>
@@ -177,7 +180,10 @@ const DashboardPage = () => {
           <div className="card kpi-card">
             <div
               className="kpi-icon"
-              style={{ background: '#f4f4f5', color: '#09090b' }}
+              style={{
+                background: 'rgba(36, 59, 85, 0.1)',
+                color: '#243b55',
+              }}
             >
               <Bookmark size={19} />
             </div>
@@ -190,7 +196,10 @@ const DashboardPage = () => {
           <div className="card kpi-card">
             <div
               className="kpi-icon"
-              style={{ background: '#f4f4f5', color: '#09090b' }}
+              style={{
+                background: 'rgba(196, 107, 120, 0.2)',
+                color: '#9e4755',
+              }}
             >
               <Code2 size={19} />
             </div>
@@ -205,7 +214,7 @@ const DashboardPage = () => {
         <section id="create" className="action-panels animate-fade-up animate-delay-2">
           <form className="card action-panel" onSubmit={handleCreateRoom}>
             <h2>
-              <PlusCircle size={18} color="#09090b" /> Create Interview Room
+              <PlusCircle size={18} color="#c46b78" /> Create Interview Room
             </h2>
             <p>Configure your room and generate a unique shareable link in one click.</p>
 
@@ -271,7 +280,7 @@ const DashboardPage = () => {
 
           <form className="card action-panel" onSubmit={handleJoinRoom}>
             <h2>
-              <LogIn size={18} color="#09090b" /> Join an Existing Room
+              <LogIn size={18} color="#243b55" /> Join an Existing Room
             </h2>
             <p>Paste the invite link or enter the 8-character room code you received.</p>
 
@@ -297,9 +306,9 @@ const DashboardPage = () => {
             <div
               style={{
                 padding: '12px 14px',
-                borderRadius: 10,
-                background: '#f4f4f5',
-                border: '1px solid rgba(9, 9, 11, 0.1)',
+                borderRadius: 11,
+                background: 'rgba(221, 140, 150, 0.18)',
+                border: '1px solid rgba(196, 107, 120, 0.34)',
                 fontSize: 12.5,
                 lineHeight: 1.55,
                 color: 'var(--text-secondary)',
