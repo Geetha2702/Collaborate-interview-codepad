@@ -19,7 +19,9 @@ import { useAuth } from '../context/AuthContext';
 const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -31,6 +33,12 @@ const LoginPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -158,6 +166,44 @@ const LoginPage = () => {
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
+            </div>
+
+            <div className="input-group">
+              <label className="input-label" htmlFor="login-confirm-password">
+                Confirm password
+              </label>
+              <div className="input-wrap">
+                <span className="input-icon">
+                  <Lock size={16} />
+                </span>
+                <input
+                  id="login-confirm-password"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  className="input has-left-icon has-right-action"
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="input-action"
+                  onClick={() => setShowConfirmPassword((s) => !s)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                >
+                  {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              {confirmPassword && confirmPassword !== password && (
+                <span style={{ fontSize: 11.5, color: 'var(--danger)' }}>
+                  Passwords do not match.
+                </span>
+              )}
+              {confirmPassword && confirmPassword === password && (
+                <span style={{ fontSize: 11.5, color: 'var(--success)' }}>
+                  Passwords match.
+                </span>
+              )}
             </div>
 
             <button
