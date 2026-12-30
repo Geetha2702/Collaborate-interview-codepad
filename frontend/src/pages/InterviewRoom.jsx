@@ -45,6 +45,7 @@ import ProblemLibraryModal from '../components/ProblemLibraryModal';
 import VideoChatPanel from '../components/VideoChatPanel';
 import WhiteboardModal from '../components/WhiteboardModal';
 import CodeReplayModal from '../components/CodeReplayModal';
+import CodePulseBar from '../components/CodePulseBar';
 import SyncRoundLogo from '../components/SyncRoundLogo';
 
 const InterviewRoom = () => {
@@ -1084,6 +1085,8 @@ ${snapSection}
               </button>
             </div>
           </div>
+
+          <CodePulseBar code={code} />
 
           <CodeEditor
             language={language}

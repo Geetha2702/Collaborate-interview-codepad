@@ -15,6 +15,7 @@ import {
   Users,
   BarChart3,
   Sparkles,
+  Search,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -87,6 +88,42 @@ const Sidebar = ({ children }) => {
               <X size={16} />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('syncround:open-palette'))}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              padding: '8px 11px',
+              borderRadius: 10,
+              background: 'rgba(255, 255, 255, 0.08)',
+              border: '1px solid rgba(221, 140, 150, 0.3)',
+              color: '#e8cdd1',
+              fontSize: 12.5,
+              cursor: 'pointer',
+            }}
+            title="Open quick command palette (Ctrl+K)"
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+              <Search size={14} color="#dd8c96" /> Quick Jump...
+            </span>
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 700,
+                padding: '2px 6px',
+                borderRadius: 5,
+                background: 'rgba(221, 140, 150, 0.22)',
+                color: '#fdf6f7',
+              }}
+            >
+              Ctrl+K
+            </span>
+          </button>
 
           <nav className="sidebar-nav" aria-label="Sidebar navigation">
             <span className="sidebar-section-label">Workspace</span>

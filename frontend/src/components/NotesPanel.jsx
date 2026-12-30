@@ -9,7 +9,11 @@ import {
   RotateCcw,
   Clock,
   Send,
+  Mic,
+  MicOff,
+  ListChecks,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { LANGUAGES, formatRelativeTime } from '../utils/languages';
 
 const RUBRIC = [
@@ -43,8 +47,80 @@ const NotesPanel = ({
   const [label, setLabel] = useState('');
   const [chatText, setChatText] = useState('');
   const [unreadCount, setUnreadCount] = useState(0);
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef(null);
   const lastMsgCountRef = useRef(messages.length);
   const chatEndRef = useRef(null);
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
+
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // Ignore cleanup errors
+      }
+    };
+  }, []);
+
+  const toggleVoiceDictation = () => {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast.error('Voice dictation is supported in Chrome and Edge browsers.');
+      return;
+    }
+
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
+    }
+
+    try {
+      const rec = new SpeechRecognition();
+      rec.lang = 'en-US';
+      rec.continuous = true;
+      rec.interimResults = false;
+
+      rec.onresult = (event) => {
+        let finalTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          }
+        }
+        const cleaned = finalTranscript.trim();
+        if (cleaned) {
+          const current = notesRef.current || '';
+          const sep = current && !current.endsWith('\n') && !current.endsWith(' ') ? ' ' : '';
+          onNotesChange(`${current}${sep}${cleaned}`);
+        }
+      };
+
+      rec.onerror = () => {
+        setListening(false);
+        toast.error('Microphone permission denied or voice input stopped.');
+      };
+      rec.onend = () => setListening(false);
+
+      recognitionRef.current = rec;
+      rec.start();
+      setListening(true);
+      toast.success('Listening — speak to add live notes!');
+    } catch {
+      setListening(false);
+      toast.error('Could not start voice dictation.');
+    }
+  };
+
+  const insertInterviewTemplate = () => {
+    const template = `## Interview Notes\n\n### Problem Statement\n- \n\n### Approach & Complexity\n- Time: O()\n- Space: O()\n\n### Edge Cases Checked\n- Empty / single input\n- Duplicates / negative values\n\n### Strengths & Feedback\n- \n`;
+    const next = notes.trim() ? `${notes.trim()}\n\n${template}` : template;
+    onNotesChange(next);
+    toast.success('Structured interview template inserted!');
+  };
 
   useEffect(() => {
     if (messages.length > lastMsgCountRef.current) {
@@ -127,6 +203,43 @@ const NotesPanel = ({
 
       {tab === 'notes' ? (
         <div className="notes-body">
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 6,
+              padding: '7px 10px',
+              borderBottom: '1px solid rgba(255,255,255,0.08)',
+              background: 'rgba(255,255,255,0.03)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={toggleVoiceDictation}
+              className="btn btn-sm"
+              style={{
+                padding: '4px 9px',
+                fontSize: 11,
+                background: listening ? 'rgba(248, 113, 113, 0.2)' : 'rgba(221, 140, 150, 0.16)',
+                borderColor: listening ? 'rgba(248, 113, 113, 0.45)' : 'rgba(221, 140, 150, 0.35)',
+                color: listening ? '#fca5a5' : '#fdf6f7',
+              }}
+              title="Dictate notes using your microphone (Chrome/Edge)"
+            >
+              {listening ? <MicOff size={12} /> : <Mic size={12} />}
+              {listening ? 'Stop Mic' : 'Voice Note'}
+            </button>
+            <button
+              type="button"
+              onClick={insertInterviewTemplate}
+              className="btn btn-ghost btn-sm"
+              style={{ padding: '4px 8px', fontSize: 11, color: '#e8cdd1' }}
+              title="Insert structured interview notes template"
+            >
+              <ListChecks size={12} /> Template
+            </button>
+          </div>
           <textarea
             className="notes-textarea"
             placeholder="Write problem statement, constraints, examples, hints, or interviewer feedback here. Changes sync live with everyone in the room..."

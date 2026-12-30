@@ -16,10 +16,13 @@ import ProfilePage from './pages/ProfilePage';
 import SettingsPage from './pages/SettingsPage';
 import InterviewRoom from './pages/InterviewRoom';
 import ProtectedRoute from './components/ProtectedRoute';
+import CommandPalette from './components/CommandPalette';
 
 function App() {
   return (
-    <Routes>
+    <>
+      <CommandPalette />
+      <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
@@ -115,6 +118,7 @@ function App() {
       <Route path="/room/:roomId" element={<InterviewRoom />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }
 
