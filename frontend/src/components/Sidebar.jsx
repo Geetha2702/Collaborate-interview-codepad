@@ -43,6 +43,7 @@ const Sidebar = ({ children }) => {
     { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
     { label: 'Create Room', to: '/rooms/create', icon: PlusCircle },
     { label: 'Join Room', to: '/rooms/join', icon: LogIn },
+    { label: 'Playground', to: '/playground', icon: Sparkles },
     { label: 'Question Bank', to: '/questions', icon: BookOpen },
     { label: 'AI Assistant', to: '/ai', icon: Sparkles },
   ];

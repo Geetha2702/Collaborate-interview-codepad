@@ -15,15 +15,19 @@ import AIAssistantPage from './pages/AIAssistantPage';
 import ProfilePage from './pages/ProfilePage';
 import SettingsPage from './pages/SettingsPage';
 import InterviewRoom from './pages/InterviewRoom';
+import PlaygroundPage from './pages/PlaygroundPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import CommandPalette from './components/CommandPalette';
+import ShortcutsModal from './components/ShortcutsModal';
 
 function App() {
   return (
     <>
       <CommandPalette />
+      <ShortcutsModal />
       <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/playground" element={<PlaygroundPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route

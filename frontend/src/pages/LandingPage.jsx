@@ -10,6 +10,12 @@ import {
   Terminal,
   Sparkles,
   CheckCircle2,
+  ShieldCheck,
+  Mic,
+  Command,
+  ChevronDown,
+  Code2,
+  X,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
@@ -184,6 +190,53 @@ const FEATURES = [
     title: 'Session History & Snapshots',
     desc: 'Bookmark labeled code snapshots anytime and revisit complete past interview rooms straight from your dashboard.',
   },
+  {
+    icon: ShieldCheck,
+    title: 'Focus-Integrity Guard',
+    desc: 'Tracks browser tab switches and paste events with a live Focus % badge and timestamped integrity log.',
+  },
+  {
+    icon: Mic,
+    title: 'Voice-to-Notes Dictation',
+    desc: 'Speak interview feedback straight into synced shared notes using built-in browser Speech Recognition.',
+  },
+  {
+    icon: Command,
+    title: '⌘K Command Palette & Playground',
+    desc: 'Jump anywhere with Ctrl+K or practice JavaScript live in our sandboxed Instant Playground with zero login.',
+  },
+];
+
+const COMPARISON = [
+  { feature: 'Real-time collaborative Monaco Editor', syncround: true, plain: false },
+  { feature: 'Instant Playground with test checker', syncround: true, plain: false },
+  { feature: '9 languages via Judge0 CE', syncround: true, plain: false },
+  { feature: 'Built-in WebRTC video & whiteboard', syncround: true, plain: false },
+  { feature: 'Live Big-O pulse & Focus-Integrity log', syncround: true, plain: false },
+  { feature: 'Voice-to-notes dictation & PDF reports', syncround: true, plain: false },
+];
+
+const FAQS = [
+  {
+    q: 'Can candidates join without creating an account?',
+    a: 'Yes! Share any /room/:roomId link and candidates can join instantly using just their name — no signup required.',
+  },
+  {
+    q: 'Can I test coding right now without logging in?',
+    a: 'Yes! Open the Instant Playground (/playground) to run JavaScript in a sandboxed iframe, use the timer, and check expected output test cases.',
+  },
+  {
+    q: 'Which programming languages are supported?',
+    a: 'Live rooms execute 9 languages through Judge0 CE: JavaScript, Python, Java, C++, C, Rust, C#, PHP, and Ruby.',
+  },
+  {
+    q: 'How does the Focus-Integrity Guard work?',
+    a: 'It listens for tab switches and paste events inside the active browser tab to show an advisory Focus % score and timestamped log.',
+  },
+  {
+    q: 'Do you store API keys safely?',
+    a: 'Yes. Judge0, MongoDB, JWT, and optional AI keys stay strictly in backend environment variables and are never exposed in frontend code.',
+  },
 ];
 
 const WORKFLOW = [
@@ -196,6 +249,7 @@ const WORKFLOW = [
 const LandingPage = () => {
   const { isAuthenticated } = useAuth();
   const [activeLang, setActiveLang] = useState('python');
+  const [openFaq, setOpenFaq] = useState(0);
   const currentSnippet =
     PREVIEW_SNIPPETS.find((s) => s.key === activeLang) || PREVIEW_SNIPPETS[0];
 
@@ -309,8 +363,8 @@ const LandingPage = () => {
 
         <section className="features-section">
           <div className="section-header">
-            <h2>Everything you need in one dark workspace</h2>
-            <p>No tab switching between editors, timers, docs, and terminals during live interviews.</p>
+            <h2>Everything you need in one modern workspace</h2>
+            <p>No tab switching between editors, timers, docs, video calls, and test runners during live interviews.</p>
           </div>
           <div className="features-grid">
             {FEATURES.map(({ icon: Icon, title, desc }) => (
@@ -322,6 +376,102 @@ const LandingPage = () => {
                 <p>{desc}</p>
               </div>
             ))}
+          </div>
+        </section>
+
+        <section className="workflow-section" style={{ maxWidth: 920 }}>
+          <div className="section-header">
+            <h2>Why teams pick SyncRound</h2>
+            <p>Compare our all-in-one workspace against juggling plain code editors and separate tools.</p>
+          </div>
+          <div className="card" style={{ overflow: 'hidden' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 120px 120px',
+                padding: '14px 20px',
+                background: '#243b55',
+                color: '#fdf6f7',
+                fontWeight: 700,
+                fontSize: 13,
+              }}
+            >
+              <span>Capability</span>
+              <span style={{ textAlign: 'center', color: '#dd8c96' }}>SyncRound</span>
+              <span style={{ textAlign: 'center', opacity: 0.7 }}>Plain Editor</span>
+            </div>
+            {COMPARISON.map((row, idx) => (
+              <div
+                key={row.feature}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 120px 120px',
+                  alignItems: 'center',
+                  padding: '13px 20px',
+                  fontSize: 13.5,
+                  borderTop: idx > 0 ? '1px solid rgba(36, 59, 85, 0.08)' : 'none',
+                  color: '#243b55',
+                }}
+              >
+                <span style={{ fontWeight: 500 }}>{row.feature}</span>
+                <span style={{ display: 'grid', placeItems: 'center' }}>
+                  <CheckCircle2 size={18} color="#1f7a62" />
+                </span>
+                <span style={{ display: 'grid', placeItems: 'center' }}>
+                  <X size={17} color="#94a3b8" />
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="workflow-section" style={{ maxWidth: 820 }}>
+          <div className="section-header">
+            <h2>Frequently asked questions</h2>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.q} className="card" style={{ overflow: 'hidden' }}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      padding: '16px 20px',
+                      background: 'transparent',
+                      border: 'none',
+                      textAlign: 'left',
+                      fontSize: 14.5,
+                      fontWeight: 700,
+                      color: '#243b55',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      size={17}
+                      color="#c46b78"
+                      style={{
+                        flexShrink: 0,
+                        transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.2s ease',
+                      }}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div style={{ padding: '0 20px 16px', fontSize: 13.5, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
 
@@ -346,13 +496,18 @@ const LandingPage = () => {
               <h2>Ready to run your next coding interview?</h2>
               <p>Create your free account and launch a collaborative room in seconds.</p>
             </div>
-            <Link
-              to={isAuthenticated ? '/dashboard' : '/register'}
-              className="btn btn-primary btn-lg"
-            >
-              <Sparkles size={16} />
-              {isAuthenticated ? 'Go to Dashboard' : 'Create Free Account'}
-            </Link>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Link to="/playground" className="btn btn-secondary btn-lg">
+                <Code2 size={16} /> Try Playground
+              </Link>
+              <Link
+                to={isAuthenticated ? '/dashboard' : '/register'}
+                className="btn btn-primary btn-lg"
+              >
+                <Sparkles size={16} />
+                {isAuthenticated ? 'Go to Dashboard' : 'Create Free Account'}
+              </Link>
+            </div>
           </div>
         </section>
       </main>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, LayoutDashboard, Sparkles, Search } from 'lucide-react';
+import { LogOut, LayoutDashboard, Sparkles, Search, Code2, Keyboard } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import SyncRoundLogo from './SyncRoundLogo';
 
@@ -75,6 +75,25 @@ const Navbar = () => {
       </button>
 
       <nav className="nav-actions">
+        <Link
+          to="/playground"
+          className={`btn btn-ghost btn-sm ${
+            location.pathname === '/playground' ? 'nav-link-active' : ''
+          }`}
+          title="Try the instant coding playground (no login needed)"
+        >
+          <Code2 size={15} />
+          Playground
+        </Link>
+        <button
+          type="button"
+          className="btn btn-ghost btn-icon btn-sm"
+          onClick={() => window.dispatchEvent(new Event('syncround:open-shortcuts'))}
+          title="Keyboard shortcuts (?)"
+          aria-label="Keyboard shortcuts"
+        >
+          <Keyboard size={15} />
+        </button>
         {isAuthenticated ? (
           <>
             <Link
