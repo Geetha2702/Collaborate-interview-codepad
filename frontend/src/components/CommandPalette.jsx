@@ -31,6 +31,8 @@ const COMMANDS = [
   { label: 'Profile', desc: 'Edit name, avatar color & password', to: '/profile', icon: User, group: 'Account' },
   { label: 'Settings', desc: 'Editor theme, font size & preferences', to: '/settings', icon: Settings, group: 'Account' },
   { label: 'Landing Page', desc: 'Return to SyncRound home', to: '/', icon: Home, group: 'Account' },
+  { label: 'Log In', desc: 'Sign in to your account', to: '/login', icon: LogIn, group: 'Account' },
+  { label: 'Register', desc: 'Create a free SyncRound account', to: '/register', icon: User, group: 'Account' },
 ];
 
 const CommandPalette = () => {

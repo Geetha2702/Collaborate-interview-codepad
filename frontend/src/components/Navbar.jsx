@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, LayoutDashboard, Sparkles } from 'lucide-react';
+import { LogOut, LayoutDashboard, Sparkles, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import SyncRoundLogo from './SyncRoundLogo';
 
@@ -28,6 +28,51 @@ const Navbar = () => {
       <Link to={isAuthenticated ? '/dashboard' : '/'} className="brand">
         <SyncRoundLogo iconSize={34} fontSize={19} />
       </Link>
+
+      <button
+        type="button"
+        className="navbar-search-btn"
+        onClick={() => window.dispatchEvent(new Event('syncround:open-palette'))}
+        aria-label="Search pages and tools"
+        title="Search pages & tools (Ctrl+K)"
+        style={{
+          flex: '1 1 auto',
+          maxWidth: 320,
+          minWidth: 140,
+          margin: '0 16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          padding: '7px 12px',
+          borderRadius: 999,
+          background: 'rgba(255, 255, 255, 0.09)',
+          border: '1px solid rgba(221, 140, 150, 0.34)',
+          color: '#e8cdd1',
+          fontSize: 13,
+          cursor: 'pointer',
+          transition: 'border-color 0.15s ease, background 0.15s ease',
+        }}
+      >
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+          <Search size={14} color="#dd8c96" style={{ flexShrink: 0 }} />
+          <span className="navbar-search-label">Search pages, rooms, tools...</span>
+        </span>
+        <span
+          className="navbar-search-kbd"
+          style={{
+            fontSize: 10,
+            fontWeight: 700,
+            padding: '2px 6px',
+            borderRadius: 5,
+            background: 'rgba(221, 140, 150, 0.24)',
+            color: '#fdf6f7',
+            flexShrink: 0,
+          }}
+        >
+          Ctrl+K
+        </span>
+      </button>
 
       <nav className="nav-actions">
         {isAuthenticated ? (
