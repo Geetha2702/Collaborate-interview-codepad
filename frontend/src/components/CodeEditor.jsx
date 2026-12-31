@@ -12,6 +12,9 @@ const CodeEditor = ({
   onRunShortcut,
   fontSize = 14,
   theme = 'codepad-dark',
+  wordWrap = 'on',
+  tabSize = 2,
+  minimap = false,
   remoteCursors = {},
   onCursorMove,
 }) => {
@@ -172,10 +175,10 @@ const CodeEditor = ({
           fontSize,
           fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace",
           fontLigatures: true,
-          minimap: { enabled: false },
+          minimap: { enabled: minimap },
           scrollBeyondLastLine: false,
           automaticLayout: true,
-          tabSize: 2,
+          tabSize,
           padding: { top: 20, bottom: 14 },
           lineNumbersMinChars: 3,
           smoothScrolling: true,
@@ -183,7 +186,7 @@ const CodeEditor = ({
           cursorSmoothCaretAnimation: 'on',
           bracketPairColorization: { enabled: true },
           renderLineHighlight: 'all',
-          wordWrap: 'on',
+          wordWrap,
         }}
       />
     </div>

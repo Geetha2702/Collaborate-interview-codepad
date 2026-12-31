@@ -1,5 +1,16 @@
-import React from 'react';
-import { Terminal, Keyboard, Trash2, CheckCircle2, AlertTriangle, Clock } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Terminal,
+  Keyboard,
+  Trash2,
+  CheckCircle2,
+  AlertTriangle,
+  Clock,
+  FlaskConical,
+  Play,
+  PlusCircle,
+  XCircle,
+} from 'lucide-react';
 
 const OutputPanel = ({
   activeTab,
@@ -9,9 +20,39 @@ const OutputPanel = ({
   onStdinChange,
   running,
   onClearOutput,
+  testCases = [],
+  onAddTestCase,
+  onRemoveTestCase,
+  onRunAllTests,
+  runningTests = false,
+  codeExecutionEnabled = true,
 }) => {
+  const [newLabel, setNewLabel] = useState('');
+  const [newInput, setNewInput] = useState('');
+  const [newExpected, setNewExpected] = useState('');
   const hasError = output?.stderr || output?.compileOutput || output?.errorMessage;
   const isAccepted = output?.statusId === 3 && !hasError;
+
+  const passedCount = testCases.filter((tc) => tc.status === 'pass').length;
+  const ranCount = testCases.filter((tc) => tc.status).length;
+  const scorePct = ranCount ? Math.round((passedCount / testCases.length) * 100) : null;
+
+  const handleAdd = (e) => {
+    e.preventDefault();
+    if (!newExpected.trim() || !onAddTestCase) return;
+    onAddTestCase({
+      id: `tc-${Date.now()}`,
+      label: newLabel.trim() || `Case ${testCases.length + 1}`,
+      stdin: newInput,
+      expected: newExpected.trim(),
+      status: null,
+      actual: '',
+      time: '',
+    });
+    setNewLabel('');
+    setNewInput('');
+    setNewExpected('');
+  };
 
   return (
     <section className="output-pane">
@@ -29,9 +70,37 @@ const OutputPanel = ({
           >
             <Keyboard size={13} /> Custom Input (stdin)
           </button>
+          <button
+            className={`panel-tab ${activeTab === 'tests' ? 'active' : ''}`}
+            onClick={() => setActiveTab('tests')}
+          >
+            <FlaskConical size={13} /> Test Cases ({testCases.length})
+          </button>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {activeTab === 'tests' && onRunAllTests && (
+            <>
+              {scorePct !== null && (
+                <span
+                  className={`badge ${scorePct === 100 ? 'badge-success' : 'badge-warning'}`}
+                  style={{ fontSize: 10.5 }}
+                >
+                  {passedCount}/{testCases.length} Passed ({scorePct}%)
+                </span>
+              )}
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ padding: '4px 10px', fontSize: 11 }}
+                disabled={runningTests || !codeExecutionEnabled || testCases.length === 0}
+                onClick={onRunAllTests}
+              >
+                <Play size={11} fill="currentColor" />
+                {runningTests ? 'Running...' : 'Run All Tests'}
+              </button>
+            </>
+          )}
           {activeTab === 'output' && output?.status && !running && (
             <>
               <span
@@ -85,7 +154,93 @@ const OutputPanel = ({
       </div>
 
       <div className="output-body">
-        {activeTab === 'stdin' ? (
+        {activeTab === 'tests' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {testCases.map((tc) => (
+              <div
+                key={tc.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  padding: '8px 11px',
+                  borderRadius: 9,
+                  background: 'rgba(255,255,255,0.04)',
+                  border: `1px solid ${
+                    tc.status === 'pass'
+                      ? 'rgba(52,211,153,0.4)'
+                      : tc.status === 'fail'
+                      ? 'rgba(248,113,113,0.4)'
+                      : 'rgba(255,255,255,0.09)'
+                  }`,
+                  fontSize: 11.5,
+                  fontFamily: 'var(--font-mono)',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#fdf6f7', fontFamily: 'var(--font-sans)', fontWeight: 700 }}>
+                    {tc.status === 'pass' && <CheckCircle2 size={13} color="#34d399" />}
+                    {tc.status === 'fail' && <XCircle size={13} color="#f87171" />}
+                    {tc.label}
+                    {tc.time && <span style={{ fontWeight: 500, fontSize: 10.5, color: '#94a3b8' }}>{tc.time}s</span>}
+                  </span>
+                  <span style={{ color: '#cbd5e1', fontSize: 11 }}>
+                    {tc.stdin ? `stdin: ${tc.stdin.replace(/\n/g, ' ')} · ` : ''}
+                    expected: <span style={{ color: '#34d399' }}>{tc.expected}</span>
+                    {tc.status && (
+                      <>
+                        {' · '}actual: <span style={{ color: tc.status === 'pass' ? '#34d399' : '#fca5a5' }}>{tc.actual || '(empty)'}</span>
+                      </>
+                    )}
+                  </span>
+                </div>
+                {onRemoveTestCase && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveTestCase(tc.id)}
+                    style={{ background: 'transparent', border: 'none', color: '#e8cdd1', cursor: 'pointer', padding: 3 }}
+                    title="Delete test case"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                )}
+              </div>
+            ))}
+
+            {onAddTestCase && (
+              <form onSubmit={handleAdd} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                <input
+                  type="text"
+                  value={newLabel}
+                  onChange={(e) => setNewLabel(e.target.value)}
+                  placeholder="Name (optional)"
+                  className="input"
+                  style={{ width: 110, padding: '5px 8px', fontSize: 11.5 }}
+                />
+                <input
+                  type="text"
+                  value={newInput}
+                  onChange={(e) => setNewInput(e.target.value)}
+                  placeholder="stdin (optional)"
+                  className="input"
+                  style={{ flex: 1, minWidth: 110, padding: '5px 8px', fontSize: 11.5 }}
+                />
+                <input
+                  type="text"
+                  value={newExpected}
+                  onChange={(e) => setNewExpected(e.target.value)}
+                  placeholder="Expected stdout"
+                  className="input"
+                  style={{ flex: 1, minWidth: 120, padding: '5px 8px', fontSize: 11.5 }}
+                />
+                <button type="submit" className="btn btn-secondary btn-sm" style={{ padding: '5px 10px', fontSize: 11.5 }}>
+                  <PlusCircle size={12} /> Add
+                </button>
+              </form>
+            )}
+          </div>
+        ) : activeTab === 'stdin' ? (
           <textarea
             className="stdin-textarea"
             placeholder="Enter standard input (stdin) passed to your program when you click Run..."
@@ -93,8 +248,8 @@ const OutputPanel = ({
             onChange={(e) => onStdinChange(e.target.value)}
           />
         ) : running ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#67e8f9' }}>
-            <span className="spinner" /> Executing code on Judge0 sandbox...
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#dd8c96' }}>
+            <span className="spinner" /> Executing code in sandbox...
           </div>
         ) : !output ? (
           <pre className="output-pre muted">
@@ -137,6 +292,7 @@ const OutputPanel = ({
                 }}
               >
                 Last run by {output.runBy}
+                {output.runner ? ` · via ${output.runner}` : ''}
               </div>
             )}
           </div>

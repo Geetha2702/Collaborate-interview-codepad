@@ -28,6 +28,8 @@ import {
   Pencil,
   History,
   Printer,
+  SlidersHorizontal,
+  Sparkles,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -46,6 +48,8 @@ import VideoChatPanel from '../components/VideoChatPanel';
 import WhiteboardModal from '../components/WhiteboardModal';
 import CodeReplayModal from '../components/CodeReplayModal';
 import CodePulseBar from '../components/CodePulseBar';
+import PadSettingsModal from '../components/PadSettingsModal';
+import FocusTimeModal from '../components/FocusTimeModal';
 import SyncRoundLogo from '../components/SyncRoundLogo';
 
 const InterviewRoom = () => {
@@ -107,6 +111,26 @@ const InterviewRoom = () => {
   const [showWhiteboard, setShowWhiteboard] = useState(false);
   const [showReplay, setShowReplay] = useState(false);
   const [showProblems, setShowProblems] = useState(false);
+  const [showPadSettings, setShowPadSettings] = useState(false);
+  const [showFocusTime, setShowFocusTime] = useState(false);
+  const [padSettings, setPadSettings] = useState({
+    codeExecutionEnabled: true,
+    wordWrap: 'on',
+    tabSize: 2,
+    minimap: false,
+  });
+  const [testCases, setTestCases] = useState([
+    {
+      id: 'default-1',
+      label: 'Two Sum Sample',
+      stdin: '',
+      expected: '[0, 1]',
+      status: null,
+      actual: '',
+      time: '',
+    },
+  ]);
+  const [runningTests, setRunningTests] = useState(false);
   const [fontSize, setFontSize] = useState(() => settings.editorFontSize || 14);
   const [editorTheme, setEditorTheme] = useState(() => settings.editorTheme || 'codepad-dark');
   const [running, setRunning] = useState(false);
@@ -433,6 +457,54 @@ const InterviewRoom = () => {
   const handleScorecardChange = (nextCard) => {
     setScorecard(nextCard);
     socketRef.current?.emit('scorecard-change', { roomId, scorecard: nextCard });
+  };
+
+  const handleRunAllTests = async () => {
+    if (!padSettings.codeExecutionEnabled) {
+      toast.error('Code execution is turned off in Pad Settings.');
+      return;
+    }
+    if (!testCases.length) return;
+    setRunningTests(true);
+    const updated = [];
+    let passed = 0;
+
+    for (const tc of testCases) {
+      try {
+        const { data } = await api.post('/code/run', {
+          language: languageRef.current,
+          code: codeRef.current,
+          stdin: tc.stdin || '',
+          roomId,
+          guestName: activeParticipant?.name,
+        });
+        const res = data.result || {};
+        const actual = (res.stdout || '').trim();
+        const normalize = (s) => s.replace(/\s+/g, '');
+        const isPass =
+          !res.stderr &&
+          !res.compileOutput &&
+          (actual === tc.expected.trim() || normalize(actual) === normalize(tc.expected));
+        if (isPass) passed += 1;
+        updated.push({
+          ...tc,
+          actual: actual || res.stderr || res.compileOutput || '',
+          status: isPass ? 'pass' : 'fail',
+          time: res.time || '',
+        });
+      } catch (err) {
+        updated.push({
+          ...tc,
+          actual: err.response?.data?.message || 'Execution error',
+          status: 'fail',
+          time: '',
+        });
+      }
+    }
+
+    setTestCases(updated);
+    setRunningTests(false);
+    toast.success(`Test run complete: ${passed}/${updated.length} passed`);
   };
 
   const handleSelectProblem = (problem) => {
@@ -799,6 +871,22 @@ ${snapSection}
 
           <button
             className="btn btn-ghost btn-icon btn-sm"
+            onClick={() => setShowFocusTime(true)}
+            title="Start Focus Time mode (calm countdown)"
+          >
+            <Sparkles size={15} />
+          </button>
+
+          <button
+            className="btn btn-ghost btn-icon btn-sm"
+            onClick={() => setShowPadSettings(true)}
+            title="Open Pad Settings"
+          >
+            <SlidersHorizontal size={15} />
+          </button>
+
+          <button
+            className="btn btn-ghost btn-icon btn-sm"
             onClick={() => setShowReplay(true)}
             title="Open code replay timeline"
           >
@@ -1069,8 +1157,12 @@ ${snapSection}
               <button
                 className="btn btn-success btn-sm"
                 onClick={handleRunCode}
-                disabled={running}
-                title="Run code via Judge0 (Ctrl + Enter)"
+                disabled={running || !padSettings.codeExecutionEnabled}
+                title={
+                  padSettings.codeExecutionEnabled
+                    ? 'Run code in sandbox (Ctrl + Enter)'
+                    : 'Code execution disabled in Pad Settings'
+                }
               >
                 {running ? (
                   <>
@@ -1092,9 +1184,12 @@ ${snapSection}
             language={language}
             code={code}
             onChange={handleCodeChange}
-            onRunShortcut={handleRunCode}
+            onRunShortcut={() => padSettings.codeExecutionEnabled && handleRunCode()}
             fontSize={fontSize}
             theme={editorTheme}
+            wordWrap={padSettings.wordWrap}
+            tabSize={padSettings.tabSize}
+            minimap={padSettings.minimap}
             remoteCursors={remoteCursors}
             onCursorMove={handleCursorMove}
           />
@@ -1107,6 +1202,12 @@ ${snapSection}
             onStdinChange={handleStdinChange}
             running={running}
             onClearOutput={() => setOutput(null)}
+            testCases={testCases}
+            onAddTestCase={(tc) => setTestCases((prev) => [...prev, tc])}
+            onRemoveTestCase={(id) => setTestCases((prev) => prev.filter((t) => t.id !== id))}
+            onRunAllTests={handleRunAllTests}
+            runningTests={runningTests}
+            codeExecutionEnabled={padSettings.codeExecutionEnabled}
           />
         </div>
 
@@ -1123,9 +1224,33 @@ ${snapSection}
             onSendMessage={handleSendMessage}
             scorecard={scorecard}
             onScorecardChange={handleScorecardChange}
+            isInterviewer={isInterviewer}
+            roomId={roomId}
           />
         )}
       </div>
+
+      {showPadSettings && (
+        <PadSettingsModal
+          padSettings={padSettings}
+          onChange={setPadSettings}
+          fontSize={fontSize}
+          onFontSizeChange={(s) => {
+            setFontSize(s);
+            updateSetting('editorFontSize', s);
+          }}
+          editorTheme={editorTheme}
+          onThemeChange={(t) => {
+            setEditorTheme(t);
+            updateSetting('editorTheme', t);
+          }}
+          onClose={() => setShowPadSettings(false)}
+        />
+      )}
+
+      {showFocusTime && (
+        <FocusTimeModal onClose={() => setShowFocusTime(false)} />
+      )}
 
       {showProblems && (
         <ProblemLibraryModal

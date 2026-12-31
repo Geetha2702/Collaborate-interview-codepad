@@ -12,6 +12,7 @@ import {
   Mic,
   MicOff,
   ListChecks,
+  Lock,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { LANGUAGES, formatRelativeTime } from '../utils/languages';
@@ -42,8 +43,19 @@ const NotesPanel = ({
   onSendMessage,
   scorecard = {},
   onScorecardChange,
+  isInterviewer = false,
+  roomId = '',
 }) => {
   const [tab, setTab] = useState('notes');
+  const [privateNotes, setPrivateNotes] = useState(() =>
+    roomId ? localStorage.getItem(`sr_private_notes_${roomId}`) || '' : ''
+  );
+
+  useEffect(() => {
+    if (roomId) {
+      localStorage.setItem(`sr_private_notes_${roomId}`, privateNotes);
+    }
+  }, [roomId, privateNotes]);
   const [label, setLabel] = useState('');
   const [chatText, setChatText] = useState('');
   const [unreadCount, setUnreadCount] = useState(0);
@@ -198,10 +210,48 @@ const NotesPanel = ({
           >
             <Award size={13} /> Score
           </button>
+          {isInterviewer && (
+            <button
+              className={`panel-tab ${tab === 'private' ? 'active' : ''}`}
+              style={{ padding: '5px 8px', fontSize: 11.5 }}
+              onClick={() => setTab('private')}
+              title="Private interviewer notes (hidden from candidate)"
+            >
+              <Lock size={12} /> Private
+            </button>
+          )}
         </div>
       </div>
 
-      {tab === 'notes' ? (
+      {tab === 'private' && isInterviewer ? (
+        <div className="notes-body">
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '7px 11px',
+              background: 'rgba(221, 140, 150, 0.14)',
+              borderBottom: '1px solid rgba(221, 140, 150, 0.3)',
+              fontSize: 11,
+              fontWeight: 700,
+              color: '#dd8c96',
+            }}
+          >
+            <Lock size={12} /> Private to you · Hidden from candidate
+          </div>
+          <textarea
+            className="notes-textarea"
+            placeholder="Write private hiring notes, strengths, red flags, or follow-up questions here. Stored privately in your browser — never synced to the candidate..."
+            value={privateNotes}
+            onChange={(e) => setPrivateNotes(e.target.value)}
+          />
+          <div className="notes-hint">
+            <span>Saved privately on this device</span>
+            <span>{privateNotes.trim() ? privateNotes.trim().split(/\s+/).length : 0} words</span>
+          </div>
+        </div>
+      ) : tab === 'notes' ? (
         <div className="notes-body">
           <div
             style={{
