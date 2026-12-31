@@ -30,6 +30,8 @@ import {
   Printer,
   SlidersHorizontal,
   Sparkles,
+  Globe,
+  FilePlus2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -50,6 +52,7 @@ import CodeReplayModal from '../components/CodeReplayModal';
 import CodePulseBar from '../components/CodePulseBar';
 import PadSettingsModal from '../components/PadSettingsModal';
 import FocusTimeModal from '../components/FocusTimeModal';
+import WebPreviewModal from '../components/WebPreviewModal';
 import SyncRoundLogo from '../components/SyncRoundLogo';
 
 const InterviewRoom = () => {
@@ -113,6 +116,36 @@ const InterviewRoom = () => {
   const [showProblems, setShowProblems] = useState(false);
   const [showPadSettings, setShowPadSettings] = useState(false);
   const [showFocusTime, setShowFocusTime] = useState(false);
+  const [showWebPreview, setShowWebPreview] = useState(false);
+  const [extraFiles, setExtraFiles] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(`sr_extra_files_${roomId}`) || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [activeFileId, setActiveFileId] = useState('main');
+
+  useEffect(() => {
+    localStorage.setItem(`sr_extra_files_${roomId}`, JSON.stringify(extraFiles));
+  }, [roomId, extraFiles]);
+
+  const activeExtraFile = activeFileId !== 'main' ? extraFiles.find((f) => f.id === activeFileId) : null;
+
+  const handleAddFile = () => {
+    const name = window.prompt('New file name (e.g. helper.js, utils.py, notes.txt):');
+    if (!name || !name.trim()) return;
+    const cleaned = name.trim().replace(/[^a-zA-Z0-9._-]/g, '_');
+    const file = { id: `f-${Date.now()}`, name: cleaned, content: `// ${cleaned}\n` };
+    setExtraFiles((prev) => [...prev, file]);
+    setActiveFileId(file.id);
+    toast.success(`Created ${cleaned}`);
+  };
+
+  const handleDeleteFile = (id) => {
+    setExtraFiles((prev) => prev.filter((f) => f.id !== id));
+    if (activeFileId === id) setActiveFileId('main');
+  };
   const [padSettings, setPadSettings] = useState({
     codeExecutionEnabled: true,
     wordWrap: 'on',
@@ -870,6 +903,14 @@ ${snapSection}
           </button>
 
           <button
+            className="btn btn-secondary btn-sm"
+            onClick={() => setShowWebPreview(true)}
+            title="Open Live HTML/CSS/JS Browser Preview"
+          >
+            <Globe size={14} /> Web Preview
+          </button>
+
+          <button
             className="btn btn-ghost btn-icon btn-sm"
             onClick={() => setShowFocusTime(true)}
             title="Start Focus Time mode (calm countdown)"
@@ -967,12 +1008,81 @@ ${snapSection}
       <div className={`room-body with-left-rail ${showSidePane ? '' : 'notes-collapsed'}`}>
         <aside className="room-left-rail" aria-label="Session files and active users">
           <div>
-            <div className="rail-section-title">Session Files</div>
+            <div
+              className="rail-section-title"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+            >
+              <span>Session Files</span>
+              <button
+                type="button"
+                onClick={handleAddFile}
+                title="Create new scratch file"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#dd8c96',
+                  cursor: 'pointer',
+                  padding: 0,
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                <FilePlus2 size={13} />
+              </button>
+            </div>
             <div className="file-tree-list">
-              <button type="button" className="file-tree-item active">
+              <button
+                type="button"
+                className={`file-tree-item ${activeFileId === 'main' ? 'active' : ''}`}
+                onClick={() => setActiveFileId('main')}
+              >
                 <FileCode2 size={14} color={LANGUAGES[language]?.badgeColor || '#22d3ee'} />
                 <span>solution.{LANGUAGES[language]?.extension || 'js'}</span>
               </button>
+              {extraFiles.map((f) => (
+                <div
+                  key={f.id}
+                  className={`file-tree-item ${activeFileId === f.id ? 'active' : ''}`}
+                  style={{ justifyContent: 'space-between', paddingRight: 6 }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setActiveFileId(f.id)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 7,
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'inherit',
+                      font: 'inherit',
+                      cursor: 'pointer',
+                      minWidth: 0,
+                      flex: 1,
+                      textAlign: 'left',
+                    }}
+                  >
+                    <FileCode2 size={13} color="#dd8c96" />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {f.name}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteFile(f.id)}
+                    title={`Delete ${f.name}`}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#fca5a5',
+                      cursor: 'pointer',
+                      padding: 2,
+                    }}
+                  >
+                    <Trash2 size={11} />
+                  </button>
+                </div>
+              ))}
               <button
                 type="button"
                 className="file-tree-item"
@@ -980,6 +1090,14 @@ ${snapSection}
               >
                 <FileText size={14} color="#94a3b8" />
                 <span>problem_notes.md</span>
+              </button>
+              <button
+                type="button"
+                className="file-tree-item"
+                onClick={() => setShowWebPreview(true)}
+              >
+                <Globe size={14} color="#dd8c96" />
+                <span>web_preview.html</span>
               </button>
             </div>
           </div>
@@ -1181,16 +1299,24 @@ ${snapSection}
           <CodePulseBar code={code} />
 
           <CodeEditor
-            language={language}
-            code={code}
-            onChange={handleCodeChange}
+            language={activeExtraFile ? (activeExtraFile.name.endsWith('.py') ? 'python' : activeExtraFile.name.endsWith('.java') ? 'java' : activeExtraFile.name.endsWith('.cpp') ? 'cpp' : 'javascript') : language}
+            code={activeExtraFile ? activeExtraFile.content : code}
+            onChange={(val) => {
+              if (activeExtraFile) {
+                setExtraFiles((prev) =>
+                  prev.map((f) => (f.id === activeExtraFile.id ? { ...f, content: val } : f))
+                );
+              } else {
+                handleCodeChange(val);
+              }
+            }}
             onRunShortcut={() => padSettings.codeExecutionEnabled && handleRunCode()}
             fontSize={fontSize}
             theme={editorTheme}
             wordWrap={padSettings.wordWrap}
             tabSize={padSettings.tabSize}
             minimap={padSettings.minimap}
-            remoteCursors={remoteCursors}
+            remoteCursors={activeExtraFile ? {} : remoteCursors}
             onCursorMove={handleCursorMove}
           />
 
@@ -1208,6 +1334,20 @@ ${snapSection}
             onRunAllTests={handleRunAllTests}
             runningTests={runningTests}
             codeExecutionEnabled={padSettings.codeExecutionEnabled}
+            shellContext={{
+              roomId,
+              ext: LANGUAGES[language]?.extension || 'js',
+              languageName: LANGUAGES[language]?.name || language,
+              userName: activeParticipant?.name,
+              connected,
+              files: [
+                `solution.${LANGUAGES[language]?.extension || 'js'}`,
+                ...extraFiles.map((f) => f.name),
+                'problem_notes.md',
+                'web_preview.html',
+              ],
+            }}
+            onTriggerRun={handleRunCode}
           />
         </div>
 
@@ -1250,6 +1390,10 @@ ${snapSection}
 
       {showFocusTime && (
         <FocusTimeModal onClose={() => setShowFocusTime(false)} />
+      )}
+
+      {showWebPreview && (
+        <WebPreviewModal onClose={() => setShowWebPreview(false)} />
       )}
 
       {showProblems && (

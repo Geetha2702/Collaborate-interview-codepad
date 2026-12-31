@@ -10,6 +10,7 @@ import {
   Play,
   PlusCircle,
   XCircle,
+  ChevronRight,
 } from 'lucide-react';
 
 const OutputPanel = ({
@@ -26,10 +27,77 @@ const OutputPanel = ({
   onRunAllTests,
   runningTests = false,
   codeExecutionEnabled = true,
+  shellContext = {},
+  onTriggerRun,
 }) => {
   const [newLabel, setNewLabel] = useState('');
   const [newInput, setNewInput] = useState('');
   const [newExpected, setNewExpected] = useState('');
+  const [shellInput, setShellInput] = useState('');
+  const [shellCmdHistory, setShellCmdHistory] = useState([]);
+  const [shellHistIdx, setShellHistIdx] = useState(-1);
+  const [shellLines, setShellLines] = useState([
+    'SyncRound Workspace Shell — type "help" for built-in commands (run, ls, lang, whoami, clear).',
+  ]);
+
+  const handleShellSubmit = (e) => {
+    e.preventDefault();
+    const raw = shellInput.trim();
+    if (!raw) return;
+    const [cmd, ...args] = raw.split(/\s+/);
+    const argStr = args.join(' ');
+    const promptLine = `syncround@room:~$ ${raw}`;
+    let reply = '';
+
+    switch (cmd.toLowerCase()) {
+      case 'help':
+        reply =
+          'Commands: help | ls | lang | run | status | whoami | pwd | echo <text> | date | clear';
+        break;
+      case 'ls':
+        reply = (shellContext.files || [`solution.${shellContext.ext || 'js'}`, 'problem_notes.md']).join('   ');
+        break;
+      case 'lang':
+        reply = `Active language: ${shellContext.languageName || 'JavaScript'}`;
+        break;
+      case 'whoami':
+        reply = `${shellContext.userName || 'Developer'} (${shellContext.roomId ? `room #${shellContext.roomId}` : 'workspace'})`;
+        break;
+      case 'pwd':
+        reply = `/workspace/room-${shellContext.roomId || 'local'}`;
+        break;
+      case 'date':
+        reply = new Date().toString();
+        break;
+      case 'echo':
+        reply = argStr;
+        break;
+      case 'status':
+        reply = `Connected: ${shellContext.connected ? 'yes (live)' : 'reconnecting'} | Runner: ${codeExecutionEnabled ? 'enabled' : 'disabled'}`;
+        break;
+      case 'run':
+        if (onTriggerRun && codeExecutionEnabled) {
+          onTriggerRun();
+          reply = 'Executing current code in sandbox... (see Output tab)';
+        } else {
+          reply = 'Code execution is disabled in Pad Settings.';
+        }
+        break;
+      case 'clear':
+        setShellLines([]);
+        setShellInput('');
+        setShellCmdHistory((h) => [raw, ...h.slice(0, 19)]);
+        setShellHistIdx(-1);
+        return;
+      default:
+        reply = `Command not found: ${cmd}. Type "help" to see available workspace commands.`;
+    }
+
+    setShellLines((prev) => [...prev, promptLine, reply]);
+    setShellCmdHistory((h) => [raw, ...h.slice(0, 19)]);
+    setShellHistIdx(-1);
+    setShellInput('');
+  };
   const hasError = output?.stderr || output?.compileOutput || output?.errorMessage;
   const isAccepted = output?.statusId === 3 && !hasError;
 
@@ -75,6 +143,12 @@ const OutputPanel = ({
             onClick={() => setActiveTab('tests')}
           >
             <FlaskConical size={13} /> Test Cases ({testCases.length})
+          </button>
+          <button
+            className={`panel-tab ${activeTab === 'shell' ? 'active' : ''}`}
+            onClick={() => setActiveTab('shell')}
+          >
+            <ChevronRight size={13} /> Shell
           </button>
         </div>
 
@@ -154,7 +228,44 @@ const OutputPanel = ({
       </div>
 
       <div className="output-body">
-        {activeTab === 'tests' ? (
+        {activeTab === 'shell' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 6, fontFamily: 'var(--font-mono)', fontSize: 12 }}>
+            <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {shellLines.map((line, i) => (
+                <div
+                  key={i}
+                  style={{
+                    color: line.startsWith('syncround@room') ? '#dd8c96' : '#e2e8f0',
+                    whiteSpace: 'pre-wrap',
+                  }}
+                >
+                  {line}
+                </div>
+              ))}
+            </div>
+            <form onSubmit={handleShellSubmit} style={{ display: 'flex', alignItems: 'center', gap: 6, borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 6 }}>
+              <span style={{ color: '#34d399', whiteSpace: 'nowrap', fontSize: 11.5 }}>syncround@room:~$</span>
+              <input
+                type="text"
+                value={shellInput}
+                onChange={(e) => setShellInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowUp' && shellCmdHistory.length) {
+                    const next = Math.min(shellHistIdx + 1, shellCmdHistory.length - 1);
+                    setShellHistIdx(next);
+                    setShellInput(shellCmdHistory[next]);
+                  } else if (e.key === 'ArrowDown') {
+                    const next = shellHistIdx - 1;
+                    setShellHistIdx(next);
+                    setShellInput(next >= 0 ? shellCmdHistory[next] : '');
+                  }
+                }}
+                placeholder='type "help" or "run"...'
+                style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: '#fdf6f7', fontFamily: 'var(--font-mono)', fontSize: 12 }}
+              />
+            </form>
+          </div>
+        ) : activeTab === 'tests' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {testCases.map((tc) => (
               <div
